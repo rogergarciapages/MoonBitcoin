@@ -1,7 +1,7 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Link from "next/link";
-import { ArrowRight, Calendar, Clock, BookOpen } from "lucide-react";
+import { ArrowRight, Calendar, Clock, BookOpen } from "@/components/Icons";
 
 export const metadata = {
   title: "Lunar Market Insights | Blog",

@@ -1,7 +1,7 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { notFound } from "next/navigation";
-import { Calendar, Clock, ArrowLeft, Share2, Bookmark } from "lucide-react";
+import { Calendar, Clock, ArrowLeft, Share2, Bookmark } from "@/components/Icons";
 import Link from "next/link";
 import { Metadata } from "next";
 

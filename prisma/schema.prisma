@@ -11,16 +11,20 @@ datasource db {
 }
 
 model DailyMarketData {
-  id               Int      @id @default(autoincrement())
-  date             DateTime @unique
-  priceUsd         Float?
-  marketCapUsd     Float?
-  volumeUsd        Float?
-  moonPhase        String?
-  moonIllumination Float?
-  dailyReturn      Float?
-  volatility       Float?
-  createdAt        DateTime @default(now())
+  id                  Int      @id @default(autoincrement())
+  date                DateTime @unique
+  priceUsd            Float?
+  openUsd             Float?
+  highUsd             Float?
+  lowUsd              Float?
+  marketCapUsd        Float?
+  volumeUsd           Float?
+  moonPhase           String?
+  moonIllumination    Float?
+  dailyReturn         Float?
+  volatility          Float?
+  parkinsonVolatility Float?
+  createdAt           DateTime @default(now())
 
   @@map("daily_market_data")
 }

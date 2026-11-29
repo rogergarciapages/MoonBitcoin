@@ -1,18 +1,24 @@
 {
-  "name": "temp-app",
-  "version": "0.1.0",
+  "name": "moonbitcoin",
+  "version": "1.0.0",
   "private": true,
+  "description": "Exploratory econometric research and statistical hypothesis testing on the Bitcoin Lunar Hypothesis.",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
+    "seed": "python scripts/ingest_real_data.py",
+    "analysis": "python notebooks/run_analysis.py",
     "lint": "eslint"
   },
   "dependencies": {
+    "@next/swc-wasm-nodejs": "^16.2.6",
+    "@next/swc-win32-x64-msvc": "^16.2.6",
     "@prisma/client": "^6.19.3",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.38.0",
+    "lightningcss-win32-x64-msvc": "^1.33.0",
     "lucide-react": "^1.14.0",
     "next": "16.2.6",
     "prisma": "^6.19.3",

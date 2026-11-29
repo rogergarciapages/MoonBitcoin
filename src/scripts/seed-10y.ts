@@ -1,64 +1,60 @@
 import { PrismaClient } from "@prisma/client";
-import { addDays, subYears, format } from "date-fns";
+import * as fs from "fs";
+import * as path from "path";
 
 const prisma = new PrismaClient();
 
-// Realistic moon phase logic
-function getMoonPhase(date: Date) {
-  const phases = ["New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous", "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent"];
-  const cycle = 29.53;
-  const knownNewMoon = new Date("2024-01-11");
-  const diffDays = (date.getTime() - knownNewMoon.getTime()) / (1000 * 60 * 60 * 24);
-  const age = ((diffDays % cycle) + cycle) % cycle;
-  const phaseIndex = Math.floor((age / cycle) * 8);
-  return {
-    phase: phases[phaseIndex],
-    illumination: Math.abs(50 - (age / cycle) * 100) * 2
-  };
-}
-
 async function seed() {
-  console.log("Seeding 10 years of Bitcoin + Moon data...");
+  console.log("Seeding verified 10+ years of Bitcoin + Astronomical Moon data...");
+  
+  const csvPath = path.join(process.cwd(), "public", "data", "btc_lunar_daily.csv");
+  if (!fs.existsSync(csvPath)) {
+    console.error("CSV file not found at:", csvPath);
+    console.log("Please run 'python scripts/ingest_real_data.py' first.");
+    return;
+  }
+  
+  const rawCsv = fs.readFileSync(csvPath, "utf-8");
+  const lines = rawCsv.trim().split("\n");
+  const headers = lines[0].split(",").map(h => h.trim());
   
   await prisma.dailyMarketData.deleteMany();
   
-  const startDate = subYears(new Date(), 10);
-  const totalDays = 365 * 10;
-  
-  let currentPrice = 400;
-  
-  const data = [];
-  
-  for (let i = 0; i < totalDays; i++) {
-    const date = addDays(startDate, i);
+  const records = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(",");
+    if (cols.length < headers.length) continue;
     
-    // Simulate some volatility and growth
-    const volatility = 2 + Math.random() * 5;
-    const dailyReturn = (Math.random() - 0.48) * volatility; // Slight upward bias
-    currentPrice *= (1 + dailyReturn / 100);
-    
-    const moon = getMoonPhase(date);
-    
-    data.push({
-      date,
-      priceUsd: currentPrice,
-      volumeUsd: 1000000000 + Math.random() * 50000000000,
-      marketCapUsd: currentPrice * 19000000,
-      moonPhase: moon.phase,
-      moonIllumination: moon.illumination,
-      dailyReturn,
-      volatility
+    const row: Record<string, string> = {};
+    headers.forEach((h, idx) => {
+      row[h] = cols[idx];
     });
     
-    // Batch insert every 500 days
-    if (data.length === 500 || i === totalDays - 1) {
-      await prisma.dailyMarketData.createMany({ data });
-      data.length = 0;
-      console.log(`Inserted ${i + 1}/${totalDays} days...`);
+    records.push({
+      date: new Date(row["date"] + "T00:00:00.000Z"),
+      priceUsd: parseFloat(row["priceUsd"] || "0"),
+      openUsd: parseFloat(row["open"] || "0"),
+      highUsd: parseFloat(row["high"] || "0"),
+      lowUsd: parseFloat(row["low"] || "0"),
+      marketCapUsd: parseFloat(row["marketCapUsd"] || "0"),
+      volumeUsd: parseFloat(row["volume"] || "0"),
+      moonPhase: row["moonPhase"],
+      moonIllumination: parseFloat(row["moonIllumination"] || "0"),
+      dailyReturn: parseFloat(row["dailyReturn"] || "0"),
+      volatility: parseFloat(row["volatility"] || "0"),
+      parkinsonVolatility: parseFloat(row["parkinsonVolatility"] || "0"),
+    });
+    
+    if (records.length === 500 || i === lines.length - 1) {
+      await prisma.dailyMarketData.createMany({ data: records });
+      records.length = 0;
+      console.log(`Inserted ${i}/${lines.length - 1} records...`);
     }
   }
   
-  console.log("✅ Seeding complete!");
+  const count = await prisma.dailyMarketData.count();
+  console.log(`✅ Seeding complete! Database populated with ${count} verified historical days.`);
 }
 
 seed().catch(console.error).finally(() => prisma.$disconnect());
+

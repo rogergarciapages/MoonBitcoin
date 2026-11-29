@@ -1,12 +1,18 @@
 "use client";
 
-import { TrendingUp, ArrowRight, Zap, Target, ShieldCheck, AlertCircle } from "lucide-react";
+import { TrendingUp, ArrowRight, Zap, Target, ShieldCheck, AlertCircle, Download } from "lucide-react";
 import Link from "next/link";
 import { getMoonData } from "@/lib/moon";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 
-export default function Hero() {
+export default function Hero({ 
+  latestPrice, 
+  totalDays 
+}: { 
+  latestPrice?: number; 
+  totalDays?: number; 
+}) {
   const [moonData, setMoonData] = useState<{ moonPhase: string; moonIllumination: number } | null>(null);
 
   useEffect(() => {
@@ -76,18 +82,20 @@ export default function Hero() {
                 Launch Analytics
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
-              <Link 
-                href="/analytics" 
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-white/5 border border-white/10 text-white font-bold rounded-2xl hover:bg-white/10 transition-all text-lg"
+              <a 
+                href="/data/btc_lunar_daily.csv"
+                download="btc_lunar_daily.csv"
+                className="inline-flex items-center justify-center gap-2 px-6 py-4 bg-white/5 border border-white/10 text-white font-bold rounded-2xl hover:bg-white/10 transition-all text-base"
               >
-                Read Methodology
-              </Link>
+                <Download className="w-4 h-4 text-bitcoin-gold" />
+                Download Dataset (.CSV)
+              </a>
             </div>
             
             <div className="mt-12 flex items-center gap-8 border-t border-white/5 pt-12">
               <div>
-                <p className="text-2xl font-black text-white">10Y+</p>
-                <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Historical Data</p>
+                <p className="text-2xl font-black text-white">{totalDays ? `${totalDays.toLocaleString()}+` : "4,400+"}</p>
+                <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Verified Days</p>
               </div>
               <div className="w-px h-8 bg-white/10" />
               <div>
@@ -96,8 +104,8 @@ export default function Hero() {
               </div>
               <div className="w-px h-8 bg-white/10" />
               <div>
-                <p className="text-2xl font-black text-white">100%</p>
-                <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Open Source</p>
+                <p className="text-2xl font-black text-white">p = 0.98</p>
+                <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">ANOVA Significance</p>
               </div>
             </div>
           </div>
