@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { 
   BarChart, 
   Bar, 
@@ -12,7 +13,29 @@ import {
 } from "recharts";
 
 export default function VolatilityBoxPlot({ data }: { data: any[] }) {
-  // Data arrives as daily records. We need to group by phase and get min, max, avg volatility.
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div className="w-full h-[400px] flex items-center justify-center bg-white/5 rounded-2xl animate-pulse">
+        <span className="text-xs text-muted-foreground font-mono">Loading volatility distribution...</span>
+      </div>
+    );
+  }
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="w-full h-[400px] flex items-center justify-center bg-white/5 rounded-2xl border border-dashed border-white/10">
+        <span className="text-sm text-muted-foreground font-mono">No volatility data available.</span>
+      </div>
+    );
+  }
+
+  // Group by phase and calculate min, max, avg volatility
   const phases = [
     "New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous", 
     "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent"
@@ -26,12 +49,11 @@ export default function VolatilityBoxPlot({ data }: { data: any[] }) {
 
     return {
       phase,
-      min: volatilities[0].toFixed(2),
-      max: volatilities[volatilities.length - 1].toFixed(2),
-      avg: (volatilities.reduce((a, b) => a + b, 0) / volatilities.length).toFixed(2),
-      // We'll use these for the "box"
-      low: volatilities[Math.floor(volatilities.length * 0.25)].toFixed(2),
-      high: volatilities[Math.floor(volatilities.length * 0.75)].toFixed(2),
+      min: parseFloat(volatilities[0].toFixed(2)),
+      max: parseFloat(volatilities[volatilities.length - 1].toFixed(2)),
+      avg: parseFloat((volatilities.reduce((a, b) => a + b, 0) / volatilities.length).toFixed(2)),
+      low: parseFloat(volatilities[Math.floor(volatilities.length * 0.25)].toFixed(2)),
+      high: parseFloat(volatilities[Math.floor(volatilities.length * 0.75)].toFixed(2)),
     };
   }).filter(Boolean);
 
@@ -54,7 +76,7 @@ export default function VolatilityBoxPlot({ data }: { data: any[] }) {
             fontSize={12}
             tickLine={false}
             axisLine={false}
-            label={{ value: 'Volatility %', angle: -90, position: 'insideLeft', fill: '#474747', fontSize: 12 }}
+            tickFormatter={(val) => `${val}%`}
           />
           <Tooltip 
             contentStyle={{ 
@@ -63,10 +85,15 @@ export default function VolatilityBoxPlot({ data }: { data: any[] }) {
               borderRadius: "12px",
               color: "#fff"
             }}
+            formatter={(value: any, name: any) => [`${value}%`, name]}
           />
+          {/* Box representation: High to Low */}
           <Bar dataKey="avg" fill="#FFC31C" radius={[4, 4, 0, 0]}>
-            {plotData.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={parseFloat(entry?.avg || "0") > 3 ? "#FFC31C" : "#474747"} opacity={0.8} />
+            {plotData.map((entry: any, index: number) => (
+              <Cell 
+                key={`cell-${index}`} 
+                fill={entry.phase.includes("Full") || entry.phase.includes("New") ? "#FFC31C" : "rgba(255,255,255,0.2)"} 
+              />
             ))}
           </Bar>
         </BarChart>

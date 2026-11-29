@@ -4,18 +4,19 @@ import Footer from "@/components/Footer";
 import KpiGauge from "@/components/KpiGauge";
 import { TrendingUp, Activity, BarChart3, Info, Zap, Shield, Moon, Download, FileCode, CheckCircle2, AlertTriangle, ArrowRight } from "@/components/Icons";
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { getMarketData, getMarketDataCount, getLatestMarketRecord } from "@/lib/data";
 import { computeANOVA, computePhaseDistributions, computeStrategyComparison } from "@/lib/statistics";
 
 export const revalidate = 3600; // Cache for 1 hour
 
 export default async function Home() {
-  const totalCount = await prisma.dailyMarketData.count();
-  const allData = await prisma.dailyMarketData.findMany({
-    orderBy: { date: "asc" },
-  });
+  const [totalCount, allData, latestRecord] = await Promise.all([
+    getMarketDataCount(),
+    getMarketData(),
+    getLatestMarketRecord(),
+  ]);
 
-  const latest = allData.length > 0 ? allData[allData.length - 1] : null;
+  const latest = latestRecord || (allData.length > 0 ? allData[allData.length - 1] : null);
   const phaseDist = computePhaseDistributions(allData);
   const anova = computeANOVA(allData);
   const strat = computeStrategyComparison(allData);

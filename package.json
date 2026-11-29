@@ -5,9 +5,11 @@
   "description": "Exploratory econometric research and statistical hypothesis testing on the Bitcoin Lunar Hypothesis.",
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack",
+    "build": "prisma generate && next build --webpack",
     "start": "next start",
+    "postinstall": "prisma generate",
     "seed": "python scripts/ingest_real_data.py",
+    "seed:node": "node src/scripts/seed-10y.ts",
     "analysis": "python notebooks/run_analysis.py",
     "lint": "eslint"
   },

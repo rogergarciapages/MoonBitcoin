@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { getMarketData } from "@/lib/data";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AnalyticsChart from "@/components/AnalyticsChart";
@@ -50,10 +50,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
     dateFilter = { gte: fiveYearsAgo };
   }
 
-  const data = await prisma.dailyMarketData.findMany({
-    where: { date: dateFilter },
-    orderBy: { date: "asc" },
-  });
+  const data = await getMarketData({ date: dateFilter });
 
   // Fetch specific data for Alpha Index if a different range is requested
   let alphaDateFilter = {};
@@ -69,10 +66,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
 
   const alphaData = alphaRange === range 
     ? data 
-    : await prisma.dailyMarketData.findMany({
-        where: { date: alphaDateFilter },
-        orderBy: { date: "asc" },
-      });
+    : await getMarketData({ date: alphaDateFilter });
 
   // --- STATISTICAL COMPUTATIONS ---
   const phaseStats = computePhaseDistributions(data);

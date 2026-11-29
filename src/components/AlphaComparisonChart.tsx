@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { 
   LineChart, 
   Line, 
@@ -13,6 +14,28 @@ import {
 import { format } from "date-fns";
 
 export default function AlphaComparisonChart({ data }: { data: any[] }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div className="w-full h-[400px] flex items-center justify-center bg-white/5 rounded-2xl animate-pulse">
+        <span className="text-xs text-muted-foreground font-mono">Loading alpha comparison chart...</span>
+      </div>
+    );
+  }
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="w-full h-[400px] flex items-center justify-center bg-white/5 rounded-2xl border border-dashed border-white/10">
+        <span className="text-sm text-muted-foreground font-mono">No backtest data available for this range.</span>
+      </div>
+    );
+  }
+
   // Calculate cumulative returns for Buy & Hold vs Lunar Strategy
   // Lunar Strategy: Long during Waxing (New -> Full), Flat during Waning (Full -> New)
   let buyAndHold = 100;
@@ -43,7 +66,13 @@ export default function AlphaComparisonChart({ data }: { data: any[] }) {
         <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 0 }}>
           <XAxis 
             dataKey="date" 
-            tickFormatter={(str) => format(new Date(str), "MMM yyyy")}
+            tickFormatter={(str) => {
+              try {
+                return format(new Date(str), "MMM yyyy");
+              } catch {
+                return str;
+              }
+            }}
             stroke="#474747"
             fontSize={12}
             tickLine={false}
@@ -63,23 +92,31 @@ export default function AlphaComparisonChart({ data }: { data: any[] }) {
               borderRadius: "12px",
               color: "#fff"
             }}
-            labelFormatter={(label) => format(new Date(label), "MMMM d, yyyy")}
+            labelFormatter={(label) => {
+              try {
+                return format(new Date(label), "MMMM d, yyyy");
+              } catch {
+                return label;
+              }
+            }}
           />
           <Legend verticalAlign="top" height={36}/>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
           <Line 
             type="monotone" 
             dataKey="Buy & Hold" 
-            stroke="#474747" 
+            stroke="#ffffff" 
             strokeWidth={2}
             dot={false}
+            animationDuration={1500}
           />
           <Line 
             type="monotone" 
             dataKey="Lunar Strategy" 
             stroke="#FFC31C" 
-            strokeWidth={3}
+            strokeWidth={2}
             dot={false}
+            animationDuration={1500}
           />
         </LineChart>
       </ResponsiveContainer>

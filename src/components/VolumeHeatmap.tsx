@@ -1,23 +1,47 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { 
   ScatterChart, 
   Scatter, 
   XAxis, 
   YAxis, 
-  ZAxis,
+  ZAxis, 
   CartesianGrid, 
   Tooltip, 
-  ResponsiveContainer,
-  Cell
+  ResponsiveContainer 
 } from "recharts";
 
 export default function VolumeHeatmap({ data }: { data: any[] }) {
-  const plotData = data.map(d => ({
-    illumination: Math.round(d.moonIllumination),
-    volume: d.volumeUsd / 1000000000, // In Billions for better scale
-    price: d.priceUsd
-  })).filter(d => d.volume > 0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div className="w-full h-[400px] flex items-center justify-center bg-white/5 rounded-2xl animate-pulse">
+        <span className="text-xs text-muted-foreground font-mono">Loading volume heatmap...</span>
+      </div>
+    );
+  }
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="w-full h-[400px] flex items-center justify-center bg-white/5 rounded-2xl border border-dashed border-white/10">
+        <span className="text-sm text-muted-foreground font-mono">No trading volume data available.</span>
+      </div>
+    );
+  }
+
+  const plotData = data
+    .map(d => ({
+      illumination: Math.round(d.moonIllumination || 0),
+      volume: parseFloat(((d.volumeUsd || 0) / 1000000000).toFixed(2)), // Billions
+      price: d.priceUsd || 0
+    }))
+    .filter(d => d.volume > 0);
 
   return (
     <div className="w-full h-[400px]">
@@ -29,6 +53,7 @@ export default function VolumeHeatmap({ data }: { data: any[] }) {
             dataKey="illumination" 
             name="Illumination" 
             unit="%" 
+            domain={[0, 100]}
             stroke="#474747"
             fontSize={12}
             tickLine={false}
@@ -42,8 +67,9 @@ export default function VolumeHeatmap({ data }: { data: any[] }) {
             fontSize={12}
             tickLine={false}
             axisLine={false}
+            tickFormatter={(val) => `$${val}B`}
           />
-          <ZAxis type="number" dataKey="price" range={[50, 400]} />
+          <ZAxis type="number" dataKey="price" range={[40, 200]} />
           <Tooltip 
             cursor={{ strokeDasharray: '3 3' }}
             contentStyle={{ 
@@ -52,16 +78,17 @@ export default function VolumeHeatmap({ data }: { data: any[] }) {
               borderRadius: "12px",
               color: "#fff"
             }}
+            formatter={(value: any, name: any) => [
+              name === "Volume" ? `$${value} Billion` : name === "Illumination" ? `${value}%` : `$${Number(value).toLocaleString()}`,
+              name
+            ]}
           />
-          <Scatter name="Market Activity" data={plotData} fill="#FFC31C">
-            {plotData.map((entry, index) => (
-              <Cell 
-                key={`cell-${index}`} 
-                fill="#FFC31C" 
-                opacity={entry.illumination > 80 ? 0.8 : 0.3} 
-              />
-            ))}
-          </Scatter>
+          <Scatter 
+            name="Market Days" 
+            data={plotData} 
+            fill="#FFC31C" 
+            fillOpacity={0.4} 
+          />
         </ScatterChart>
       </ResponsiveContainer>
     </div>

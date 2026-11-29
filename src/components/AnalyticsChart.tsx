@@ -1,20 +1,41 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { 
-  LineChart, 
-  Line, 
+  AreaChart, 
+  Area,
   XAxis, 
   YAxis, 
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer, 
-  AreaChart, 
-  Area,
   ReferenceDot
 } from "recharts";
 import { format } from "date-fns";
 
 export default function AnalyticsChart({ data }: { data: any[] }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div className="w-full h-[400px] md:h-[600px] flex items-center justify-center bg-white/5 rounded-2xl animate-pulse">
+        <span className="text-xs text-muted-foreground font-mono">Loading dynamic price chart...</span>
+      </div>
+    );
+  }
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="w-full h-[400px] md:h-[600px] flex items-center justify-center bg-white/5 rounded-2xl border border-dashed border-white/10">
+        <span className="text-sm text-muted-foreground font-mono">No historical price points available for this range.</span>
+      </div>
+    );
+  }
+
   // Find moon phase points for overlay
   const fullMoonPoints = data.filter(d => d.moonPhase === "Full Moon");
   const newMoonPoints = data.filter(d => d.moonPhase === "New Moon");
@@ -31,7 +52,13 @@ export default function AnalyticsChart({ data }: { data: any[] }) {
           </defs>
           <XAxis 
             dataKey="date" 
-            tickFormatter={(str) => format(new Date(str), "MMM d")}
+            tickFormatter={(str) => {
+              try {
+                return format(new Date(str), "MMM d");
+              } catch {
+                return str;
+              }
+            }}
             stroke="#474747"
             fontSize={12}
             tickLine={false}
@@ -48,7 +75,13 @@ export default function AnalyticsChart({ data }: { data: any[] }) {
               borderRadius: "12px",
               color: "#fff"
             }}
-            labelFormatter={(label) => format(new Date(label), "MMMM d, yyyy")}
+            labelFormatter={(label) => {
+              try {
+                return format(new Date(label), "MMMM d, yyyy");
+              } catch {
+                return label;
+              }
+            }}
             formatter={(value: any) => [`$${Number(value).toLocaleString()}`, "Price"]}
           />
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
