@@ -106,7 +106,18 @@ export async function getMarketData(filter?: { date?: { gte?: Date } }): Promise
   }
 
   const gteTime = filter.date.gte.getTime();
-  return allCsv.filter((d) => d.date.getTime() >= gteTime);
+  const filtered = allCsv.filter((d) => d.date.getTime() >= gteTime);
+  if (filtered.length > 0) {
+    return filtered;
+  }
+
+  // If clock drift caused 0 matches, slice by day count
+  const daysDiff = Math.round((Date.now() - gteTime) / (1000 * 60 * 60 * 24));
+  if (daysDiff > 0) {
+    return allCsv.slice(-Math.min(daysDiff, allCsv.length));
+  }
+
+  return allCsv;
 }
 
 export async function getMarketDataCount(): Promise<number> {
