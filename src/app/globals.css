@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Comic+Neue:ital,wght@0,400;0,700;1,700&family=Patrick+Hand&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -5,6 +6,9 @@
   --color-medium-gray: #474747;
   --color-dark-gray: #242424;
   --color-pure-black: #000000;
+  
+  --font-comic: 'Comic Neue', 'Patrick Hand', 'Comic Sans MS', cursive, sans-serif;
+  --font-handwriting: 'Caveat', 'Patrick Hand', cursive, sans-serif;
   
   --color-background: var(--background);
   --color-foreground: var(--foreground);

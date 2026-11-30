@@ -8,6 +8,7 @@ import VolatilityBoxPlot from "@/components/VolatilityBoxPlot";
 import VolumeHeatmap from "@/components/VolumeHeatmap";
 import KpiGauge from "@/components/KpiGauge";
 import LocalRangeSelector from "@/components/LocalRangeSelector";
+import StakeholderConclusions from "@/components/StakeholderConclusions";
 import { Metadata } from "next";
 import { Moon, TrendingUp, Activity, BarChart3, Zap, Shield, Download, FileSpreadsheet, CheckCircle2, AlertTriangle, Scale, Layers } from "@/components/Icons";
 import { Suspense } from "react";
@@ -395,7 +396,14 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
             </div>
           </section>
 
-          {/* CONCLUSIONS */}
+          {/* DOWN-TO-EARTH STAKEHOLDER CONCLUSIONS (COMIC BALLOONS) */}
+          <StakeholderConclusions 
+            totalDays={data.length}
+            buyAndHoldCagr={strategyComparison.buyAndHold.cagrPct}
+            lunarCagr={strategyComparison.lunarStrategy.cagrPct}
+          />
+
+          {/* FORMAL ECONOMETRIC CONCLUSIONS */}
           <section className="py-16 border-t border-white/5">
             <h2 className="text-3xl font-black uppercase mb-12 text-center">
               Econometric <span className="text-bitcoin-gold">Conclusions</span>

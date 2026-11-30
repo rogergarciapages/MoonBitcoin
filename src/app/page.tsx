@@ -2,6 +2,7 @@ import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Footer from "@/components/Footer";
 import KpiGauge from "@/components/KpiGauge";
+import StakeholderConclusions from "@/components/StakeholderConclusions";
 import { TrendingUp, Activity, BarChart3, Info, Zap, Shield, Moon, Download, FileCode, CheckCircle2, AlertTriangle, ArrowRight } from "@/components/Icons";
 import Link from "next/link";
 import { getMarketData, getMarketDataCount, getLatestMarketRecord } from "@/lib/data";
@@ -152,6 +153,13 @@ export default async function Home() {
             </div>
           </div>
         </section>
+
+        {/* Stakeholder Conclusions (Plain English Comic Balloons) */}
+        <StakeholderConclusions 
+          totalDays={totalCount}
+          buyAndHoldCagr={strat.buyAndHold.cagrPct}
+          lunarCagr={strat.lunarStrategy.cagrPct}
+        />
 
         {/* Data Analyst Portfolio Highlights */}
         <section className="py-24 bg-dark-gray/20 border-t border-white/5">
