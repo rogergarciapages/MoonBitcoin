@@ -71,7 +71,9 @@ export default function Hero({
             </h1>
             
             <p className="text-xl text-muted-foreground mb-10 max-w-xl leading-relaxed">
-              An exploratory experiment investigating potential correlations between Bitcoin market behavior and lunar phases. 100% data-driven, 0% financial advice.
+              An exploratory experiment investigating potential correlations between Bitcoin market behavior and lunar phases.
+              <br />
+              100% data-driven, 0% financial advice.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4">
