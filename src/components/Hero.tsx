@@ -2,8 +2,8 @@
 
 import { TrendingUp, ArrowRight, Zap, Target, ShieldCheck, AlertCircle, Download } from "lucide-react";
 import Link from "next/link";
-import { getMoonData } from "@/lib/moon";
-import { useEffect, useState } from "react";
+import { getMoonData, type MoonData } from "@/lib/moon";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
 export default function Hero({ 
@@ -13,7 +13,7 @@ export default function Hero({
   latestPrice?: number; 
   totalDays?: number; 
 }) {
-  const [moonData, setMoonData] = useState<{ moonPhase: string; moonIllumination: number } | null>(null);
+  const [moonData, setMoonData] = useState<MoonData | null>(null);
 
   useEffect(() => {
     setMoonData(getMoonData(new Date()));
@@ -119,16 +119,21 @@ export default function Hero({
                 <div className="absolute inset-[-10%] rounded-full bg-bitcoin-gold/5 blur-[100px] pointer-events-none" />
                 <div className="absolute inset-[-5%] rounded-full bg-white/5 blur-[80px] pointer-events-none animate-pulse" />
                 
-                <div className="relative w-full h-full rounded-full overflow-hidden shadow-[0_0_150px_rgba(255,255,255,0.05)] border border-white/10 bg-black">
+                <div className="relative isolate w-full h-full rounded-full overflow-hidden shadow-[0_0_150px_rgba(255,255,255,0.06)] border border-white/10 bg-black">
                   <Image 
                     src="/images/moon.jpg" 
-                    alt="Current Moon Phase" 
+                    alt={
+                      moonData
+                        ? `Current Moon Phase: ${moonData.moonPhase} (${moonData.moonIllumination.toFixed(1)}% illumination)`
+                        : "Current Moon Phase"
+                    }
                     fill 
                     priority
-                    className="object-cover scale-105"
+                    className="object-cover"
+                    style={{ transform: "scale(1.225) translate(-0.49%, 0.54%)" }}
                   />
-                  {/* Advanced Moon Shader */}
-                  <MoonShader illumination={moonData?.moonIllumination || 0} phase={moonData?.moonPhase || "New Moon"} />
+                  {/* Physically accurate 3D spherical lunar terminator shader */}
+                  <MoonShader phaseAngle={moonData?.phaseAngle ?? null} />
                 </div>
               </div>
 
@@ -162,71 +167,81 @@ export default function Hero({
   );
 }
 
-function MoonShader({ illumination, phase }: { illumination: number; phase: string }) {
-  // A truly curved moon shader using overlapping elements
-  const isWaxing = phase.includes("Waxing") || phase === "New Moon" || phase === "First Quarter";
-  const i = illumination / 100;
-  
+function MoonShader({ phaseAngle }: { phaseAngle: number | null }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || phaseAngle === null) return;
+
+    const size = 256;
+    if (canvas.width !== size || canvas.height !== size) {
+      canvas.width = size;
+      canvas.height = size;
+    }
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const imageData = ctx.createImageData(size, size);
+    const data = imageData.data;
+
+    // 3D orthographic spherical illumination:
+    // phaseAngle = 0° (New Moon), 90° (First Quarter, right lit),
+    // 180° (Full Moon), 270° (Last Quarter, left lit).
+    const rad = (phaseAngle * Math.PI) / 180;
+    const lx = Math.sin(rad);
+    const lz = -Math.cos(rad);
+
+    // Smooth terminator falloff and subtle earthshine (~5%) on the night side
+    const penumbraMin = -0.03;
+    const penumbraMax = 0.22;
+    const maxShadowAlpha = 242; // ~95% opacity black for deep shadow with faint earthshine
+
+    for (let py = 0; py < size; py++) {
+      const v = ((py + 0.5) / size) * 2 - 1;
+      const v2 = v * v;
+
+      for (let px = 0; px < size; px++) {
+        const u = ((px + 0.5) / size) * 2 - 1;
+        const r2 = u * u + v2;
+        const idx = (py * size + px) * 4;
+
+        if (r2 >= 1) {
+          data[idx] = 0;
+          data[idx + 1] = 0;
+          data[idx + 2] = 0;
+          data[idx + 3] = 255;
+          continue;
+        }
+
+        const z = Math.sqrt(1 - r2);
+        const mu = u * lx + z * lz;
+
+        // Smoothstep transition across the lunar terminator
+        const t = Math.min(1, Math.max(0, (mu - penumbraMin) / (penumbraMax - penumbraMin)));
+        const lit = t * t * (3 - 2 * t);
+
+        data[idx] = 0;
+        data[idx + 1] = 0;
+        data[idx + 2] = 0;
+        data[idx + 3] = Math.round((1 - lit) * maxShadowAlpha);
+      }
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  }, [phaseAngle]);
+
   return (
-    <div className="absolute inset-0 pointer-events-none select-none">
-      {/* 
-        The "visible" part should have 0% opacity (show moon image).
-        The "shaded" part should have 100% opacity (black).
-      */}
-      
-      {/* 1. Base Shadow layer - only for the very edge or deep craters if needed, 
-          but here we use it to represent the dark side. 
-          Actually, we just use the terminator gradient.
-      */}
-
-      {/* 2. The Terminator Shader */}
-      <div 
-        className="absolute inset-0 transition-all duration-1000 ease-in-out"
-        style={{
-          background: getRealisticTerminator(illumination, isWaxing),
-        }}
+    <div className="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
+      <canvas
+        ref={canvasRef}
+        className={`absolute inset-0 w-full h-full transition-opacity duration-500 ${
+          phaseAngle === null ? "opacity-0" : "opacity-100"
+        }`}
       />
-
-      {/* 3. Rim Glow and Internal Shadow for 3D depth */}
-      <div className="absolute inset-0 shadow-[inset_0_0_100px_rgba(0,0,0,0.95)]" />
+      {/* Subtle spherical limb depth */}
+      <div className="absolute inset-0 rounded-full shadow-[inset_0_0_24px_rgba(0,0,0,0.55)]" />
     </div>
   );
-}
-
-function getRealisticTerminator(illumination: number, isWaxing: boolean) {
-  // We need a sharp transition (100% opaque black to 100% transparent).
-  const shadowColor = '#000000';
-  const transparent = 'transparent';
-  
-  const i = illumination / 100;
-  
-  if (illumination >= 99) return transparent; // Full Moon
-  if (illumination <= 1) return shadowColor; // New Moon
-
-  // Standard Quarters (50%)
-  if (illumination === 50) {
-    return isWaxing 
-      ? `linear-gradient(to right, ${shadowColor} 50%, ${transparent} 50%)` 
-      : `linear-gradient(to left, ${shadowColor} 50%, ${transparent} 50%)`;
-  }
-
-  // Crescent (< 50%)
-  // The shadow is a large ellipse that leaves a crescent sliver.
-  if (illumination < 50) {
-    const ellipseWidth = (1 - (i * 2)) * 100;
-    // We want the shadow to cover the most of the moon.
-    return isWaxing
-      ? `radial-gradient(ellipse ${ellipseWidth}% 110% at ${100 - (i * 100)}% 50%, ${transparent} 49.5%, ${shadowColor} 50.5%)`
-      : `radial-gradient(ellipse ${ellipseWidth}% 110% at ${i * 100}% 50%, ${transparent} 49.5%, ${shadowColor} 50.5%)`;
-  } 
-  
-  // Gibbous (> 50%)
-  // The shadow is a small ellipse covering the dark sliver.
-  else {
-    const ellipseWidth = ((i - 0.5) * 2) * 100;
-    // We want the shadow to be just a sliver.
-    return isWaxing
-      ? `radial-gradient(ellipse ${100 - ellipseWidth}% 110% at 0% 50%, ${shadowColor} 49.5%, ${transparent} 50.5%)`
-      : `radial-gradient(ellipse ${100 - ellipseWidth}% 110% at 100% 50%, ${shadowColor} 49.5%, ${transparent} 50.5%)`;
-  }
 }
